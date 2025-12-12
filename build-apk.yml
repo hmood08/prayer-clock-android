@@ -1,0 +1,46 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: gradle
+
+    - name: Grant execute permission for gradlew
+      run: chmod +x gradlew
+
+    - name: Build APK
+      run: ./gradlew assembleRelease
+
+    - name: Upload APK as Artifact
+      uses: actions/upload-artifact@v4
+      if: success()
+      with:
+        name: app-release
+        path: app/build/outputs/apk/release/app-release.apk
+        retention-days: 30
+
+    - name: Display Build Status
+      if: always()
+      run: |
+        if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+          echo "✅ تم بناء التطبيق بنجاح!"
+          echo "📱 حجم الملف: $(du -h app/build/outputs/apk/release/app-release.apk | cut -f1)"
+        else
+          echo "❌ فشل البناء"
+        fi
